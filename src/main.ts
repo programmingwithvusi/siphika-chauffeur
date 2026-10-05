@@ -8,7 +8,6 @@ import {
   drawRoute,
   swapLocations,
   useMyLocation,
-  initMapsDirect,
   mapState,
 } from './maps.module.js';
 import {
@@ -36,7 +35,6 @@ declare global {
     showToast(message: string): void;
     goTo(id: string): void;
     goBack(): void;
-    initMapsDirect(): Promise<void>;
     doRegister(): Promise<void>;
     doLogin(): Promise<void>;
     doGoogleSignIn(): Promise<void>;
@@ -54,7 +52,6 @@ declare global {
     markAllRead(): void;
     schedule(): void;
     swapLocations(): void;
-    drawRoute(): Promise<void>;
     useMyLocation(): void;
     toggleTheme(): void;
   }
@@ -637,7 +634,7 @@ function schedule() {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function showToast(message: string) {
+function showToast(message: string) {
   const toast = document.getElementById('toast');
   if (!toast) return;
   toast.textContent = message;
@@ -681,7 +678,7 @@ function bootApp() {
   );
   document
     .querySelectorAll(
-      '.hero-card, .fleet-card, .ride-card, .history-card, .vehicle-option, .book-step, .promo-banner',
+      '.hero-card, .fleet-card, .ride-card, .history-card, .vehicle-option, .book-step',
     )
     .forEach((el) => observer.observe(el));
 
@@ -752,7 +749,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ─── GLOBAL DELEGATE ROUTER ATTACHMENTS ──────────────────
-window.initMapsDirect = initMapsDirect;
 window.goTo = goTo;
 window.goBack = goBack;
 window.doRegister = doRegister;
@@ -772,6 +768,5 @@ window.filterRides = filterRides;
 window.markAllRead = markAllRead;
 window.schedule = schedule;
 window.swapLocations = swapLocations;
-window.drawRoute = drawRoute;
 window.useMyLocation = useMyLocation;
 window.toggleTheme = toggleTheme;

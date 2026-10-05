@@ -1,46 +1,30 @@
 import { getMapStyle } from './theme.module.js';
 
-// showToast — defined in main.js, exposed on window for cross-module use
+// showToast — defined in main.ts, exposed on window for cross-module use
 // We use window.showToast to avoid a circular import (main → maps → main)
 const showToast = (msg: string) => window.showToast?.(msg);
 
-type AdvancedMarkerCtor = new (
-  options: google.maps.marker.AdvancedMarkerElementOptions,
-) => google.maps.marker.AdvancedMarkerElement;
-type ChauffeurMarker = google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
-
 interface MapState {
   map: google.maps.Map | null;
-  routesClient: null; // vestigial — route requests go via fetch(), see Fix 3 below
   routePolyline: google.maps.Polyline | null;
-  AdvancedMarker: AdvancedMarkerCtor | null; // AdvancedMarkerElement constructor ref
-  pickupAutocomplete: google.maps.places.Autocomplete | null;
-  destAutocomplete: google.maps.places.Autocomplete | null;
   initialized: boolean;
   routeDrawn: boolean;
-  unavailable: boolean; // true once Google rejects the key or billing is off
-  _markerA: ChauffeurMarker | null; // gold pickup marker
-  _markerB: ChauffeurMarker | null; // white destination marker
+  _markerA: google.maps.Marker | null; // gold pickup marker
+  _markerB: google.maps.Marker | null; // white destination marker
 }
 
 // ─── GOOGLE MAPS STATE ───────────────────────────────────
 export const mapState: MapState = {
   map: null,
-  routesClient: null,
   routePolyline: null,
-  AdvancedMarker: null,
-  pickupAutocomplete: null,
-  destAutocomplete: null,
   initialized: false,
   routeDrawn: false,
-  unavailable: false,
   _markerA: null,
   _markerB: null,
 };
 
 // Google calls this global when the key is rejected or billing isn't enabled.
 window.gm_authFailure = () => {
-  mapState.unavailable = true;
   showMapError('gm_authFailure: invalid key or billing not enabled');
 };
 
@@ -59,8 +43,8 @@ window.gm_authFailure = () => {
  * Fix 2 — styles vs mapId conflict:
  *   `mapId` and `styles` are mutually exclusive. mapId delegates styling
  *   to Cloud Console; styles uses local JSON. We need local dark/light
- *   theme switching → remove mapId, keep styles.
- *   AdvancedMarkerElement works without mapId using DEMO_MAP_ID fallback.
+ *   theme switching → remove mapId, keep styles. AdvancedMarkerElement
+ *   needs a mapId, so markers use the legacy google.maps.Marker instead.
  *
  * Fix 3 — RoutesClient is not a constructor:
  *   RoutesClient is a Node.js server-side class (from @googlemaps/routing).
@@ -131,10 +115,6 @@ export async function initGoogleMaps() {
       strokeOpacity: 0.9,
     });
 
-    // AdvancedMarkerElement needs a mapId, which disables local `styles`
-    // (dark/light theme). Keep it null so legacy google.maps.Marker is used.
-    mapState.AdvancedMarker = null;
-
     // ── Autocomplete ──────────────────────────────────────
     const pickupInput = document.getElementById('book-pickup') as HTMLInputElement;
     const destInput = document.getElementById('book-dest') as HTMLInputElement;
@@ -147,8 +127,6 @@ export async function initGoogleMaps() {
 
     const pickupAutocomplete = new placesLib.Autocomplete(pickupInput, acOptions);
     const destAutocomplete = new placesLib.Autocomplete(destInput, acOptions);
-    mapState.pickupAutocomplete = pickupAutocomplete;
-    mapState.destAutocomplete = destAutocomplete;
 
     pickupAutocomplete.addListener('place_changed', () => drawRoute());
     destAutocomplete.addListener('place_changed', () => drawRoute());
@@ -186,11 +164,8 @@ export async function initMapsDirect() {
   const acOptions = { componentRestrictions: { country: 'za' } };
   const pickupAutocomplete = new google.maps.places.Autocomplete(pickupInput, acOptions);
   const destAutocomplete = new google.maps.places.Autocomplete(destInput, acOptions);
-  mapState.pickupAutocomplete = pickupAutocomplete;
-  mapState.destAutocomplete = destAutocomplete;
   pickupAutocomplete.addListener('place_changed', () => drawRoute());
   destAutocomplete.addListener('place_changed', () => drawRoute());
-  mapState.AdvancedMarker = null; // fall back to legacy Marker
   mapState.initialized = true;
   drawRoute();
 }
@@ -374,7 +349,8 @@ export async function drawRoute() {
 
 /**
  * Place gold pickup (A) and white destination (B) markers.
- * Uses AdvancedMarkerElement (new) — Marker is deprecated.
+ * Uses the legacy google.maps.Marker — AdvancedMarkerElement needs a mapId,
+ * which would disable the local dark/light `styles`.
  */
 function placeCustomMarkers(
   startPos: google.maps.LatLngLiteral,
@@ -382,69 +358,32 @@ function placeCustomMarkers(
   startTitle: string,
   endTitle: string,
 ) {
-  // Remove old markers cleanly (AdvancedMarker uses .map = null, legacy uses .setMap(null))
-  if (mapState._markerA) {
-    if ('setMap' in mapState._markerA) mapState._markerA.setMap(null);
-    else mapState._markerA.map = null;
-  }
-  if (mapState._markerB) {
-    if ('setMap' in mapState._markerB) mapState._markerB.setMap(null);
-    else mapState._markerB.map = null;
-  }
+  mapState._markerA?.setMap(null);
+  mapState._markerB?.setMap(null);
 
-  const AdvancedMarker = mapState.AdvancedMarker;
+  const sym = (color: string, stroke: string): google.maps.Symbol => ({
+    path: google.maps.SymbolPath.CIRCLE,
+    scale: 9,
+    fillColor: color,
+    fillOpacity: 1,
+    strokeColor: stroke,
+    strokeWeight: 2.5,
+  });
 
-  if (AdvancedMarker) {
-    // ── AdvancedMarkerElement (new API) ───────────────────
-    const pinA = document.createElement('div');
-    pinA.style.cssText = `width:18px;height:18px;border-radius:50%;
-      background:#C9A84C;border:2.5px solid #0A0A0C;
-      box-shadow:0 2px 8px rgba(201,168,76,0.6);`;
-
-    mapState._markerA = new AdvancedMarker({
-      position: startPos,
-      map: mapState.map,
-      title: startTitle,
-      content: pinA,
-    });
-
-    const pinB = document.createElement('div');
-    pinB.style.cssText = `width:18px;height:18px;border-radius:50%;
-      background:#F0EDE4;border:2.5px solid #C9A84C;
-      box-shadow:0 2px 8px rgba(201,168,76,0.4);`;
-
-    mapState._markerB = new AdvancedMarker({
-      position: endPos,
-      map: mapState.map,
-      title: endTitle,
-      content: pinB,
-    });
-  } else {
-    // ── Legacy Marker fallback ────────────────────────────
-    const sym = (color: string, stroke: string): google.maps.Symbol => ({
-      path: google.maps.SymbolPath.CIRCLE,
-      scale: 9,
-      fillColor: color,
-      fillOpacity: 1,
-      strokeColor: stroke,
-      strokeWeight: 2.5,
-    });
-
-    mapState._markerA = new google.maps.Marker({
-      position: startPos,
-      map: mapState.map,
-      icon: sym('#C9A84C', '#0A0A0C'),
-      title: startTitle,
-      zIndex: 10,
-    });
-    mapState._markerB = new google.maps.Marker({
-      position: endPos,
-      map: mapState.map,
-      icon: sym('#F0EDE4', '#C9A84C'),
-      title: endTitle,
-      zIndex: 10,
-    });
-  }
+  mapState._markerA = new google.maps.Marker({
+    position: startPos,
+    map: mapState.map,
+    icon: sym('#C9A84C', '#0A0A0C'),
+    title: startTitle,
+    zIndex: 10,
+  });
+  mapState._markerB = new google.maps.Marker({
+    position: endPos,
+    map: mapState.map,
+    icon: sym('#F0EDE4', '#C9A84C'),
+    title: endTitle,
+    zIndex: 10,
+  });
 }
 
 /**

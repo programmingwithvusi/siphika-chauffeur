@@ -49,12 +49,6 @@
   --success: #4bc87a;
   --shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
   --shadow-gold: 0 4px 24px rgba(201, 168, 76, 0.15);
-  --hero-grad: linear-gradient(
-    135deg,
-    rgba(201, 168, 76, 0.06),
-    rgba(201, 168, 76, 0.02)
-  );
-  --spot-color: rgba(201, 168, 76, 0.07);
   color-scheme: dark;
 }
 
@@ -74,12 +68,6 @@
   --success: #1e7a48;
   --shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
   --shadow-gold: 0 4px 24px rgba(201, 168, 76, 0.2);
-  --hero-grad: linear-gradient(
-    135deg,
-    rgba(201, 168, 76, 0.1),
-    rgba(201, 168, 76, 0.03)
-  );
-  --spot-color: rgba(201, 168, 76, 0.1);
   color-scheme: light;
 }
 
@@ -94,8 +82,7 @@
     box-shadow var(--transition);
 }
 /* Don't transition transforms/opacity — they power animations */
-.screen,
-.scr {
+.screen {
   transition:
     opacity var(--transition),
     transform var(--transition),
@@ -948,35 +935,6 @@ body {
   color: var(--text);
 }
 
-/* Promo Banner */
-.promo-banner {
-  background: linear-gradient(
-    135deg,
-    rgba(201, 168, 76, 0.12) 0%,
-    rgba(158, 123, 42, 0.06) 100%
-  );
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px 18px;
-  margin: 0 0 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.promo-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text);
-}
-.promo-sub {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-.promo-icon {
-  font-size: 28px;
-}
-
 /* ══════════════════════════════════════
    BOOK SCREEN
 ══════════════════════════════════════ */
@@ -1196,17 +1154,6 @@ body {
   color: var(--text-muted);
   margin-top: 3px;
 }
-.conf-eta {
-  margin-left: auto;
-  text-align: right;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.conf-eta strong {
-  display: block;
-  font-size: 20px;
-  color: var(--gold);
-}
 .confirm-details {
   background: var(--bg-card);
   border: 1px solid var(--border-lt);
@@ -1341,17 +1288,6 @@ body {
   color: var(--text-muted);
 }
 .booking-ref strong {
-  color: var(--gold);
-}
-.eta-chip {
-  background: rgba(201, 168, 76, 0.1);
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 8px 18px;
-  font-size: 14px;
-  color: var(--text);
-}
-.eta-chip strong {
   color: var(--gold);
 }
 
@@ -1493,29 +1429,6 @@ body {
   font-size: 12px;
   color: var(--text-muted);
   margin-top: 2px;
-}
-.star-rating {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-.chauffeur-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-.icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--bg-3);
-  border: 1px solid var(--border-lt);
-  font-size: 16px;
-  cursor: pointer;
-  transition: all var(--transition);
-}
-.icon-btn:hover {
-  border-color: var(--gold);
 }
 .track-route {
   display: flex;
@@ -2074,12 +1987,10 @@ input[type='time'] {
    CORDOVA — NATIVE PLATFORM OVERRIDES
 ══════════════════════════════════════ */
 
-/* Safe area CSS variables set by applySafeAreaInsets() in app.js */
+/* Safe area insets for notched devices */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 /* Push top bars below the status bar on notched devices */
@@ -2155,9 +2066,6 @@ textarea {
 .nav-item:active {
   transform: scale(0.88);
 }
-.icon-btn:active {
-  transform: scale(0.88);
-}
 
 /* ── Momentum scrolling on iOS ── */
 .home-scroll,
@@ -2208,22 +2116,6 @@ textarea {
 .geo-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* ── Offline banner (injected by JS) ── */
-#offline-banner {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  background: rgba(200, 75, 75, 0.92);
-  color: #fff;
-  font-size: 12px;
-  padding: calc(10px + var(--safe-top)) 16px 10px;
-  text-align: center;
-  z-index: 9999;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 /* ── Smooth font rendering on Android ── */
@@ -2289,14 +2181,6 @@ body {
   background: var(--bg-card);
 }
 
-[data-theme='light'] .promo-banner {
-  background: linear-gradient(
-    135deg,
-    rgba(201, 168, 76, 0.12),
-    rgba(158, 123, 42, 0.04)
-  );
-}
-
 [data-theme='light'] .map-placeholder {
   background: #e8e4dc;
 }
@@ -2345,11 +2229,6 @@ body {
 }
 [data-theme='light'] .pac-item-query {
   color: var(--text) !important;
-}
-
-/* Offline banner adapts to theme */
-[data-theme='light'] #offline-banner {
-  background: rgba(176, 48, 48, 0.9);
 }
 
 .empty-state {

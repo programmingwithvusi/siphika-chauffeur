@@ -14,7 +14,7 @@ export function initTheme() {
   applyTheme(false);
 }
 
-export function applyTheme(animate: boolean = true) {
+function applyTheme(animate: boolean = true) {
   document.documentElement.setAttribute('data-theme', currentTheme);
   const icon = currentTheme === 'dark' ? '🌙' : '☀️';
   const label =

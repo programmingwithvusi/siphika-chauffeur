@@ -1,4 +1,4 @@
-// Ambient globals that main.js does NOT own — i.e. things other than its own
+// Ambient globals that main.ts does NOT own — i.e. things other than its own
 // `window.*` assignments (see the `declare global` block at the top of
 // main.ts for those). These come from the Cordova platform itself, or from
 // Google Maps calling back into `window` directly.

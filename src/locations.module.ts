@@ -91,7 +91,7 @@ export async function addSavedLocation() {
   }
 }
 
-export async function deleteSavedLocation(id: string) {
+async function deleteSavedLocation(id: string) {
   if (!auth.currentUser) return;
   try {
     await deleteDoc(doc(db, 'users', auth.currentUser.uid, 'savedLocations', id));
