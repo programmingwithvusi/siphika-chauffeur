@@ -5,8 +5,10 @@ import { doc, onSnapshot, type Unsubscribe } from 'firebase/firestore';
 import { db } from './firebase.config.js';
 import { mapState } from './maps.module.js';
 
+type ChauffeurMarker = google.maps.Marker | google.maps.marker.AdvancedMarkerElement;
+
 let activeTrackingListener: Unsubscribe | null = null;
-let activeChauffeurMarker: google.maps.Marker | null = null;
+let activeChauffeurMarker: ChauffeurMarker | null = null;
 let lastStatus: string | null = null;
 
 interface TrackingSnapshot {
@@ -64,7 +66,8 @@ export function stopLiveTripSync() {
     console.log('[Siphika Tracking] Live sync detached safely.');
   }
   if (activeChauffeurMarker) {
-    activeChauffeurMarker.setMap(null);
+    if ('setMap' in activeChauffeurMarker) activeChauffeurMarker.setMap(null);
+    else activeChauffeurMarker.map = null;
     activeChauffeurMarker = null;
   }
 }
@@ -118,13 +121,40 @@ function updateLiveTrackingUI(data: TrackingSnapshot) {
     );
 
     if (!activeChauffeurMarker) {
-      activeChauffeurMarker = new google.maps.Marker({
-        position: newPos,
-        map,
-        title: 'Your Chauffeur',
-      });
+      // Build visual pin node representing the vehicle structure dynamically
+      const carPin = document.createElement('div');
+      carPin.style.cssText = `
+        width: 24px; height: 24px; background: #C9A84C;
+        border: 2px solid #FFF; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.5); font-size: 12px;
+      `;
+      carPin.textContent = '🚗';
+
+      if (mapState.AdvancedMarker) {
+        const AdvancedMarkerCtor = mapState.AdvancedMarker as new (
+          options: google.maps.marker.AdvancedMarkerElementOptions,
+        ) => google.maps.marker.AdvancedMarkerElement;
+        activeChauffeurMarker = new AdvancedMarkerCtor({
+          position: newPos,
+          map,
+          content: carPin,
+          title: 'Your Chauffeur',
+        });
+      } else {
+        activeChauffeurMarker = new google.maps.Marker({
+          position: newPos,
+          map,
+          title: 'Your Chauffeur',
+        });
+      }
     } else {
-      activeChauffeurMarker.setPosition(newPos);
+      // Smoothly update location position markers
+      if ('setPosition' in activeChauffeurMarker) {
+        activeChauffeurMarker.setPosition(newPos);
+      } else {
+        activeChauffeurMarker.position = newPos;
+      }
     }
 
     // Pan map camera framing wrapper to lock focused perspective coordinates cleanly

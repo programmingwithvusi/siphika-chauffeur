@@ -6,6 +6,7 @@
     Siphika Development Team
   </author>
     <content src="index.html" />
+    <meta content="&#xA;      default-src 'self' data: gap: cdvfile: file:;&#xA;      script-src  'self' 'unsafe-inline' 'unsafe-eval'&#xA;                  https://maps.googleapis.com&#xA;                  https://maps.google.com;&#xA;      style-src   'self' 'unsafe-inline'&#xA;                  https://fonts.googleapis.com&#xA;                  https://maps.googleapis.com;&#xA;      font-src    'self' data:&#xA;                  https://fonts.gstatic.com;&#xA;      img-src     'self' data: blob:&#xA;                  https://*.googleapis.com&#xA;                  https://*.gstatic.com&#xA;                  https://*.google.com&#xA;                  https://images.unsplash.com&#xA;                  https://maps.gstatic.com;&#xA;      connect-src 'self'&#xA;                  https://maps.googleapis.com&#xA;                  https://*.googleapis.com&#xA;                  https://routes.googleapis.com&#xA;                  https://images.unsplash.com;&#xA;      frame-src   'none';&#xA;    " http-equiv="Content-Security-Policy" />
     <preference name="DisallowOverscroll" value="true" />
     <preference name="EnableViewportScale" value="false" />
     <preference name="BackupWebStorage" value="none" />
@@ -51,6 +52,8 @@
             <application android:usesCleartextTraffic="false" />
         </edit-config>
         <preference name="android-minSdkVersion" value="24" />
+        <preference name="android-targetSdkVersion" value="35" />
+        <preference name="android-compileSdkVersion" value="35" />
         <preference name="android-targetSdkVersion" value="36" />
         <preference name="android-compileSdkVersion" value="36" />
         <preference name="StatusBarOverlaysWebView" value="true" />

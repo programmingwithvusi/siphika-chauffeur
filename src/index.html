@@ -29,7 +29,7 @@
     <meta name="format-detection" content="telephone=no" />
 
     <!--
-    Content Security Policy.
+    Content Security Policy (must match config.xml).
     gap: / cdvfile: / file: are Cordova's internal schemes.
     unsafe-eval is required by Google Maps' JS runtime.
   -->
@@ -342,13 +342,16 @@
         <p class="form-sub">Your chauffeur awaits</p>
         <div class="input-group">
           <label>Email Address</label>
+          <!-- id="l-email" required — auth.module.js reads this -->
           <input type="email" placeholder="you@example.com" id="l-email" />
         </div>
         <div class="input-group">
           <label>Password</label>
+          <!-- id="l-pass" required — auth.module.js reads this -->
           <input type="password" placeholder="••••••••" id="l-pass" />
         </div>
         <p class="forgot-link">Forgot password?</p>
+        <!-- Calls real Firebase auth — NOT goTo('home') -->
         <button class="btn-primary" onclick="doLogin()">Sign In</button>
 
         <!-- Google sign-in divider -->
@@ -400,10 +403,10 @@
     <div id="home" class="screen app-screen">
       <div class="app-topbar">
         <div class="topbar-left">
-          <div class="avatar" onclick="goTo('profile')"></div>
+          <div class="avatar" data-bind="initials" onclick="goTo('profile')"></div>
           <div>
             <p class="greeting">Good morning,</p>
-            <p class="user-name"></p>
+            <p class="user-name" data-bind="user.name"></p>
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 8px">
@@ -426,7 +429,7 @@
               <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 01-3.46 0" />
             </svg>
-            <span class="notif-badge" hidden></span>
+            <span class="notif-badge" data-bind="notif.count" hidden></span>
           </button>
         </div>
       </div>
@@ -624,7 +627,7 @@
         </div>
 
         <!-- ── LIVE ROUTE MAP ───────────────────────────────────── -->
-        <div class="map-panel">
+        <div id="map-panel" class="map-panel">
           <!-- Map canvas -->
           <div id="booking-map" class="booking-map">
             <!-- Shown while Maps API is loading or no route yet -->
@@ -1184,9 +1187,9 @@
     <div id="profile" class="screen app-screen">
       <div class="profile-hero">
         <div class="grain"></div>
-        <div class="profile-avatar-lg"></div>
-        <h2 class="profile-name"></h2>
-        <p class="profile-email"></p>
+        <div class="profile-avatar-lg" data-bind="initials"></div>
+        <h2 class="profile-name" data-bind="user.name"></h2>
+        <p class="profile-email" data-bind="user.email"></p>
         <div class="profile-tier">
           <span class="tier-badge" data-bind="user.tier"></span>
         </div>

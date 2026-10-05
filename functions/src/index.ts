@@ -25,7 +25,7 @@ onInit(() => {
   db = getFirestore();
 });
 
-// Authoritative pricing. Keep in sync with PRICING in src/main.ts (display only).
+// Authoritative pricing. Keep in sync with PRICING in src/main.js (display only).
 const PRICING: {
   surcharge: number;
   returnMultiplier: number;
@@ -184,7 +184,7 @@ export const createBooking = onCall(async (request) => {
     fare,
     extras,
     notes,
-    payment: { status: 'unpaid' }, // flipped to 'paid' by payfastNotify
+    payment: { status: 'unpaid' }, // TODO: payment gateway
     createdAt: FieldValue.serverTimestamp(),
   });
   return { bookingId: ref.id, fare };
@@ -208,7 +208,7 @@ export const cancelBooking = onCall(async (request) => {
         'failed-precondition',
         'This booking can no longer be cancelled.',
       );
-    // TODO: refund/void the PayFast payment here if the booking was already paid.
+    // TODO: refund/void payment here once a payment gateway exists.
     tx.update(ref, {
       status: 'cancelled',
       cancelledAt: FieldValue.serverTimestamp(),
@@ -364,7 +364,7 @@ export const payfastNotify = onRequest(
   },
 );
 
-// Minimal pages the InAppBrowser briefly shows before main.ts closes it.
+// Minimal pages the InAppBrowser briefly shows before main.js closes it.
 function simplePage(message: string): string {
   return `<!doctype html><html><body style="font-family:sans-serif;text-align:center;padding:40px"><p>${message}</p><p>You can close this window.</p></body></html>`;
 }
