@@ -1,0 +1,52 @@
+# deps-guard v1 (managed by agent-forge: npm run deps-guard). Local edits are overwritten on the next sync.
+# deps-guard-role: main-health
+# GitHub can't block merges on private repos without a paid plan, so a red default branch is
+# reported at once instead: an issue labelled "main-broken" opens when CI fails after a push,
+# and closes itself when CI passes again.
+name: main-health
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  issues: write
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Open or update the issue when CI fails
+        if: env.CONCLUSION == 'failure'
+        run: |
+          gh label create main-broken --color B60205 --description "CI is failing on the default branch" --force >/dev/null
+          body="\"$WORKFLOW\" failed on \`$BRANCH\` at ${SHA:0:7}: $RUN_URL
+
+          - If an install failed, the run summary shows which peer dependencies clash. Fix locally with \`node .github/deps-guard/peer-align.mjs\` in that package folder.
+          - To undo the last merge instead: \`git revert -m 1 ${SHA:0:7}\`
+
+          This issue closes itself when CI passes on \`$BRANCH\` again."
+          existing=$(gh issue list --label main-broken --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$BRANCH is broken: $WORKFLOW failing" --label main-broken --body "$body"
+          fi
+
+      - name: Close the issue once CI passes
+        if: env.CONCLUSION == 'success'
+        run: |
+          for n in $(gh issue list --label main-broken --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "\"$WORKFLOW\" passes on \`$BRANCH\` again at ${SHA:0:7}: $RUN_URL"
+          done

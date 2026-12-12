@@ -1,0 +1,54 @@
+# deps-guard v1 (managed by agent-forge: npm run deps-guard). Local edits are overwritten on the next sync.
+# deps-guard-role: ci
+# Minimal CI added by deps-guard: checks every pull request so dependency updates are tested
+# before they land. Add steps freely below the generated ones, or take ownership by deleting
+# the two header lines (deps-guard then leaves this file alone).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # deps-guard starts CI this way after it pushes a fix (its pushes don't trigger workflows).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - name: Install
+        id: install_0
+        run: npm ci --ignore-scripts
+      - name: Explain an install failure
+        if: failure() && steps.install_0.outcome == 'failure'
+        run: |
+          node "$GITHUB_WORKSPACE/.github/deps-guard/peer-align.mjs" --dry-run --report "$RUNNER_TEMP/peers.md" || true
+          cat "$RUNNER_TEMP/peers.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Type check
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Install (functions)
+        id: install_1
+        working-directory: functions
+        run: npm ci
+      - name: Explain an install failure (functions)
+        if: failure() && steps.install_1.outcome == 'failure'
+        working-directory: functions
+        run: |
+          node "$GITHUB_WORKSPACE/.github/deps-guard/peer-align.mjs" --dry-run --report "$RUNNER_TEMP/peers.md" || true
+          cat "$RUNNER_TEMP/peers.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build (functions)
+        working-directory: functions
+        run: npm run build
