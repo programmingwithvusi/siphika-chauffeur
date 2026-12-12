@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// deps-guard/peer-align v1 — keep this header: the rollout tool uses it to find and update copies.
+// deps-guard v1 (managed by agent-forge: npm run deps-guard). Local edits are overwritten on the next sync.
 //
 // Fixes the most common way a dependency update breaks `npm ci`:
 // one package is updated (say vite 6 -> 8) and its peer requirement (esbuild ^0.27 || ^0.28)

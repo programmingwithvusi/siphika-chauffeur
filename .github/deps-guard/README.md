@@ -1,4 +1,5 @@
 # deps-guard
+<!-- deps-guard v1 (managed by agent-forge: npm run deps-guard). Local edits are overwritten on the next sync. -->
 
 Keeps dependency updates from breaking the default branch, and repairs the most common breakage
 automatically. Managed by agent-forge (`npm run deps-guard`); files with the deps-guard header are
