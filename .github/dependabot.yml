@@ -1,0 +1,32 @@
+# deps-guard v1 (managed by agent-forge: npm run deps-guard). Local edits are overwritten on the next sync.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/functions"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Packages that must move together go in one PR, majors included, so vite, its
+      # plugins and esbuild never break each other. deps-guard aligns anything left over.
+      build-toolchain:
+        patterns: ["vite", "@vitejs/*", "esbuild", "rollup", "rolldown", "@rollup/*", "vitest", "@vitest/*", "tailwindcss", "@tailwindcss/*", "postcss", "autoprefixer", "tsx", "@types/node"]
+        update-types: [major, minor, patch]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [major, minor, patch]
+      lint:
+        patterns: ["eslint", "@eslint/*", "eslint-*", "typescript-eslint", "@typescript-eslint/*", "globals", "prettier"]
+        update-types: [major, minor, patch]
+      testing:
+        patterns: ["@playwright/test", "playwright", "@axe-core/*"]
+        update-types: [major, minor, patch]
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

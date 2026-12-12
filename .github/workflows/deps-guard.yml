@@ -1,0 +1,111 @@
+# deps-guard v1 (managed by agent-forge: npm run deps-guard). Local edits are overwritten on the next sync.
+# deps-guard-role: deps-guard
+# Repairs dependency-update PRs that break `npm ci` because of peer dependencies,
+# e.g. vite updated alone while package.json still pins an esbuild the new vite rejects.
+# See .github/deps-guard/README.md.
+name: deps-guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ["**/package.json", "**/package-lock.json"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deps-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  align:
+    # Dependabot PRs, or any same-repo PR a maintainer labels "deps-guard". Never forks.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.user.login == 'dependabot[bot]' ||
+       contains(github.event.pull_request.labels.*.name, 'deps-guard'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the alignment commit to the PR branch
+      pull-requests: write # comment the report on the PR
+      actions: write # re-run CI on the new commit (pushes made with GITHUB_TOKEN don't trigger workflows)
+    env:
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      BASE: ${{ github.event.pull_request.base.ref }}
+      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
+      CI_WORKFLOW: ci.yml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Align peer dependencies in every changed package folder
+        id: align
+        run: |
+          set +e
+          tool="$GITHUB_WORKSPACE/.github/deps-guard/peer-align.mjs"
+          report="$RUNNER_TEMP/report.md"
+          : > "$report"
+          worst=0
+          dirs=$(git diff --name-only "origin/$BASE...HEAD" | grep -E '(^|/)package(-lock)?\.json$' | xargs -r -n1 dirname | sort -u)
+          for dir in $dirs; do
+            [ -f "$dir/package.json" ] && [ -f "$dir/package-lock.json" ] || continue
+            base="$RUNNER_TEMP/base-$(echo "$dir" | tr '/.' '__').json"
+            git show "origin/$BASE:$dir/package.json" > "$base" 2>/dev/null || rm -f "$base"
+            echo "### \`$dir\`" >> "$report"
+            (cd "$dir" && node "$tool" ${base:+--base "$base"} --report "$RUNNER_TEMP/part.md")
+            code=$?
+            cat "$RUNNER_TEMP/part.md" >> "$report"
+            echo >> "$report"
+            if [ "$code" = "0" ] && ! git diff --quiet -- "$dir/package.json" "$dir/package-lock.json"; then
+              (cd "$dir" && npm ci --ignore-scripts --no-audit --no-fund) || code=1
+            fi
+            [ "$code" -gt "$worst" ] && worst=$code
+          done
+          echo "code=$worst" >> "$GITHUB_OUTPUT"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the fix and re-run CI
+        id: commit
+        if: steps.align.outputs.code == '0'
+        run: |
+          changed=$(git diff --name-only | grep -E '(^|/)package(-lock)?\.json$' || true)
+          if [ -z "$changed" ]; then
+            echo "Nothing to change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- $changed
+          git commit -m "chore(deps): align peer dependencies (deps-guard)"
+          git push origin "HEAD:$BRANCH"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          if [ -n "$CI_WORKFLOW" ] && gh workflow run "$CI_WORKFLOW" --ref "$BRANCH"; then
+            echo "CI started on the new commit."
+          else
+            echo "::warning::Could not start CI on the new commit. Re-run the checks from the PR page."
+          fi
+
+      - name: Comment on the PR
+        if: steps.commit.outputs.pushed == 'true' || steps.align.outputs.code == '2'
+        run: |
+          {
+            cat "$RUNNER_TEMP/report.md"
+            if [ "${{ steps.commit.outputs.pushed }}" = "true" ]; then
+              echo "Pushed as a new commit on this branch; CI is running again on it."
+              echo "Dependabot won't rebase this PR on its own any more. Comment \`@dependabot recreate\` to start over."
+            fi
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
+
+      - name: Fail when the update can't land yet
+        if: steps.align.outputs.code != '0'
+        run: |
+          echo "::error::deps-guard could not align peer dependencies. See the job summary."
+          exit 1
